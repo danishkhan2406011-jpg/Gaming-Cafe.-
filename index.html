@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elite Gaming Cafe - Secure Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0062ff; --accent: #bc13fe; --danger: #ff3e3e; --money: #27ae60;
+            --bg: #f4f7fe; --white: #ffffff;
+        }
+
+        body {
+            margin: 0; padding: 20px; font-family: 'Poppins', sans-serif;
+            background: var(--bg); min-height: 100vh; color: #333;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            text-align: center; max-width: 1300px; margin: 0 auto 30px auto;
+            background: var(--white); padding: 15px; border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        .logo h1 { font-family: 'Orbitron'; margin: 0; font-size: 2rem; color: var(--primary); letter-spacing: 2px; }
+
+        /* Timer Grid */
+        #timer-container {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 20px; max-width: 1300px; margin: 0 auto;
+        }
+
+        @media (max-width: 1100px) { #timer-container { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 700px) { #timer-container { grid-template-columns: 1fr; } }
+
+        .timer-card {
+            background: var(--white); border-radius: 16px; padding: 25px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.04); position: relative;
+            border: 1px solid #edf2f7; text-align: center; transition: 0.3s;
+        }
+        
+        .cust-name-display { font-size: 1.5rem; font-weight: 700; color: #1a202c; margin-bottom: 2px; }
+        .rate-badge { font-size: 0.8rem; background: #ebf4ff; color: var(--primary); padding: 2px 10px; border-radius: 20px; font-weight: 600; display: inline-block; margin-bottom: 10px; }
+        .timer-display-main { font-family: 'Orbitron'; font-size: 2.3rem; color: var(--primary); margin: 10px 0; }
+        
+        .billing-row { 
+            background: #f8fafc; padding: 12px; border-radius: 12px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .bill-val { font-weight: 700; color: var(--money); font-size: 1.4rem; }
+
+        .status-expired { border: 2px solid var(--danger); background: #fff5f5; }
+        .status-expired .timer-display-main { color: var(--danger); }
+        .status-paused { opacity: 0.8; border: 1px dashed #f39c12; }
+
+        /* Admin Section */
+        .admin-trigger {
+            position: fixed; bottom: 30px; right: 30px; background: var(--primary);
+            color: white; width: 65px; height: 65px; border-radius: 50%;
+            border: none; cursor: pointer; font-size: 26px; box-shadow: 0 5px 20px rgba(0,98,255,0.4);
+            z-index: 100;
+        }
+
+        #admin-panel { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 101; backdrop-filter: blur(10px); }
+        .admin-box { max-width: 500px; margin: 20px auto; background: white; border-radius: 24px; padding: 30px; height: 90vh; overflow-y: auto; }
+        
+        .earning-card-admin {
+            background: #1a202c; color: white; padding: 20px; border-radius: 15px;
+            text-align: center; margin-bottom: 20px; border-bottom: 4px solid var(--money);
+            position: relative;
+        }
+        .earning-card-admin h2 { margin: 0; color: var(--money); font-family: 'Orbitron'; font-size: 2rem; }
+        .btn-reset-data { position: absolute; top: 10px; right: 10px; background: #ff3e3e; color: white; border: none; padding: 4px 8px; border-radius: 6px; font-size: 10px; cursor: pointer; font-weight: bold; }
+
+        input { width: 100%; padding: 12px; margin: 8px 0; border: 1.5px solid #e2e8f0; border-radius: 10px; box-sizing: border-box; font-family: inherit; }
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; margin-top: 10px; transition: 0.2s; }
+        .btn-blue { background: var(--primary); color: white; }
+        .btn-blue:hover { opacity: 0.9; }
+        
+        .session-item { display: flex; justify-content: space-between; align-items: center; background: #f8fafc; padding: 12px; border-radius: 10px; margin-top: 10px; border: 1px solid #e2e8f0; }
+        .btn-pause { background: #f39c12; color: white; padding: 6px 12px; border-radius: 6px; border: none; cursor: pointer; margin-right: 5px; }
+        .btn-end { background: var(--danger); color: white; padding: 6px 12px; border-radius: 6px; border: none; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <div class="logo"><h1>Gaming Cafe</h1></div>
+    </div>
+
+    <div id="timer-container"></div>
+
+    <button class="admin-trigger" onclick="openAdmin()">⚙️</button>
+
+    <div id="admin-panel">
+        <div class="admin-box">
+            <div class="earning-card-admin">
+                <button class="btn-reset-data" onclick="resetAllEarnings()">RESET ALL</button>
+                <p style="font-size: 0.8rem; margin-bottom: 5px; color: #a0aec0;">LIVE TOTAL EARNINGS</p>
+                <h2 id="adminTotalEarned">₹0.00</h2>
+            </div>
+            
+            <h3 style="margin:0 0 15px 0; color:var(--primary)">New Session</h3>
+            <input type="text" id="custName" placeholder="Player Name">
+            <input type="number" id="custTime" placeholder="Minutes (Empty = Stopwatch)">
+            <input type="number" id="custRate" placeholder="Rate (₹ per Hour)" value="80">
+            
+            <div style="display:flex; gap:10px;">
+                <button class="btn btn-blue" onclick="saveToDB(false)">Fixed Timer</button>
+                <button class="btn btn-blue" style="background:var(--accent)" onclick="saveToDB(true)">Stopwatch</button>
+            </div>
+
+            <h4 style="margin-top:25px; border-bottom: 1px solid #eee; padding-bottom: 5px;">Active Players Control</h4>
+            <div id="admin-list"></div>
+            
+            <button class="btn" style="background:#f1f5f9; color:#475569; margin-top:20px;" onclick="closeAdmin()">Close Panel</button>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyC0NMbLU8pz9gyqIl2HAwLH55CpHzOT0lE",
+            authDomain: "followflow-a9ac4.firebaseapp.com",
+            databaseURL: "https://followflow-a9ac4-default-rtdb.firebaseio.com",
+            projectId: "followflow-a9ac4",
+            storageBucket: "followflow-a9ac4.firebasestorage.app",
+            messagingSenderId: "903228838195",
+            appId: "1:903228838195:web:51ea2551472bb1998e2e46"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const DEFAULT_RATE = 80;
+
+        let activeSessions = {}; 
+        let pastEarnings = 0;
+
+        function speak(name) {
+            window.speechSynthesis.cancel();
+            const m = new SpeechSynthesisUtterance(`Attention ${name}, your time is over.`);
+            m.lang = 'en-US'; 
+            window.speechSynthesis.speak(m);
+        }
+
+        function openAdmin() { if(prompt("PIN:") === "8650") document.getElementById('admin-panel').style.display='block'; }
+        function closeAdmin() { document.getElementById('admin-panel').style.display='none'; }
+
+        function saveToDB(isSW) {
+            const name = document.getElementById('custName').value;
+            const mins = parseInt(document.getElementById('custTime').value) || 0;
+            const rate = parseInt(document.getElementById('custRate').value) || DEFAULT_RATE;
+            
+            if(!name) return;
+            const id = Date.now();
+            db.ref('timers/'+id).set({ 
+                id, name, 
+                type: isSW?'sw':'tm', 
+                start: Date.now(), 
+                dur: mins*60, 
+                rate: rate,
+                paused: false, 
+                accumulated: 0 
+            });
+            document.getElementById('custName').value=''; 
+            document.getElementById('custTime').value='';
+            document.getElementById('custRate').value='80';
+        }
+
+        function resetAllEarnings() {
+            if(confirm("DANGER: This will delete ALL history and reset earnings to zero. Continue?")) {
+                db.ref('history').remove();
+            }
+        }
+
+        db.ref('history').on('value', snap => {
+            pastEarnings = 0;
+            snap.forEach(c => pastEarnings += (c.val().earned || 0));
+        });
+
+        db.ref('timers').on('value', (snap) => {
+            activeSessions = snap.val() || {};
+            const container = document.getElementById('timer-container');
+            const adminList = document.getElementById('admin-list');
+            
+            container.innerHTML = ''; 
+            adminList.innerHTML = '';
+
+            Object.values(activeSessions).forEach(s => {
+                renderCard(s);
+                renderAdminItem(s);
+            });
+        });
+
+        function renderCard(s) {
+            const card = document.createElement('div');
+            card.className = `timer-card ${s.paused ? 'status-paused' : ''}`;
+            card.id = `card-${s.id}`;
+            card.innerHTML = `
+                <div class="cust-name-display">${s.name}</div>
+                <div class="rate-badge">Rate: ₹${s.rate || 80}/hr</div>
+                <div class="timer-display-main" id="t-${s.id}">00:00:00</div>
+                <div class="billing-row">
+                    <span style="font-size:0.8rem; font-weight:600; color:#718096;">BILL</span>
+                    <span class="bill-val" id="b-${s.id}">₹0.00</span>
+                </div>
+                ${s.paused ? '<div style="color:#f39c12; font-weight:bold; margin-top:10px;">PAUSED</div>' : ''}
+            `;
+            document.getElementById('timer-container').appendChild(card);
+        }
+
+        function renderAdminItem(s) {
+            const div = document.createElement('div');
+            div.className = 'session-item';
+            div.innerHTML = `<span><strong>${s.name}</strong> (₹${s.rate})</span><div>
+                <button class="btn-pause" onclick="toggleSession(${s.id})">${s.paused?'▶':'⏸'}</button>
+                <button class="btn-end" onclick="endSession(${s.id})">End</button>
+            </div>`;
+            document.getElementById('admin-list').appendChild(div);
+        }
+
+        setInterval(() => {
+            let currentLiveTotal = 0;
+
+            for (let id in activeSessions) {
+                const s = activeSessions[id];
+                const displayEl = document.getElementById(`t-${id}`);
+                const billEl = document.getElementById(`b-${id}`);
+                const cardEl = document.getElementById(`card-${id}`);
+
+                if (!displayEl) continue;
+
+                let playedSeconds = s.accumulated || 0;
+                if (!s.paused) {
+                    playedSeconds += Math.floor((Date.now() - s.start) / 1000);
+                }
+
+                let myRate = s.rate || DEFAULT_RATE;
+                let bill = (playedSeconds / 3600) * myRate;
+                billEl.innerText = `₹${Math.max(0, bill).toFixed(2)}`;
+                currentLiveTotal += bill;
+
+                let timeLeft = s.type === 'tm' ? s.dur - playedSeconds : playedSeconds;
+                let isExpired = timeLeft < 0;
+                displayEl.innerText = (isExpired ? "-" : "") + format(Math.abs(timeLeft));
+
+                if (isExpired && s.type === 'tm') {
+                    cardEl.classList.add('status-expired');
+                    if (Math.abs(timeLeft) % 120 === 0 && !s.paused) speak(s.name);
+                }
+            }
+
+            document.getElementById('adminTotalEarned').innerText = `₹${(pastEarnings + currentLiveTotal).toFixed(2)}`;
+        }, 1000);
+
+        function toggleSession(id) {
+            const r = db.ref('timers/' + id);
+            r.once('value', sn => {
+                const s = sn.val();
+                if (!s) return;
+                if (!s.paused) {
+                    let currentRunSeconds = Math.floor((Date.now() - s.start) / 1000);
+                    r.update({ paused: true, accumulated: (s.accumulated || 0) + currentRunSeconds });
+                } else {
+                    r.update({ paused: false, start: Date.now() });
+                }
+            });
+        }
+
+        function endSession(id) {
+            if(!confirm("End session?")) return;
+            const r = db.ref('timers/' + id);
+            r.once('value', sn => {
+                const s = sn.val();
+                if (!s) return;
+                let totalSec = (s.accumulated || 0) + (!s.paused ? Math.floor((Date.now() - s.start)/1000) : 0);
+                let myRate = s.rate || DEFAULT_RATE;
+                let earned = (totalSec / 3600) * myRate;
+                db.ref('history').push({ name: s.name, earned: Math.max(0, earned), date: Date.now() });
+                r.remove();
+            });
+        }
+
+        function format(sec) {
+            let h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), sc = sec%60;
+            return `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${sc.toString().padStart(2,'0')}`;
+        }
+        document.body.addEventListener('click', () => { window.speechSynthesis.getVoices(); }, {once: true});
+    </script>
+</body>
+</html>
